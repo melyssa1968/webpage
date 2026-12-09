@@ -1,6 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 
-const demo = 'https://bloomenginedemos.racepoint.ai/demos/mozilla-foundation/';
+const demos = new Map([
+  ['mozilla', { label: 'Mozilla Foundation', path: 'mozilla-foundation' }],
+  ['goalkeepers', { label: 'Goalkeepers', path: 'goalkeepers' }],
+]);
 const reply = status => new Response(null, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
 export function createNotifier(env = process.env, send = fetch) {
@@ -16,6 +19,10 @@ export function createNotifier(env = process.env, send = fetch) {
     if (typeof entry?.email !== 'string' || entry.email.length > 254 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.email) ||
         !/^[a-f0-9-]{36}$/.test(entry.id)) return reply(400);
+    const slug = entry.demo ?? 'mozilla';
+    const demo = demos.get(slug);
+    if (!demo) return reply(400);
+    const demoUrl = 'https://bloomenginedemos.racepoint.ai/demos/' + demo.path + '/';
     try {
       const result = await send('https://api.resend.com/emails', {
         method: 'POST',
@@ -24,13 +31,13 @@ export function createNotifier(env = process.env, send = fetch) {
         headers: {
           Authorization: 'Bearer ' + env.RESEND_API_KEY,
           'Content-Type': 'application/json',
-          'Idempotency-Key': 'mozilla-demo-' + entry.id,
+          'Idempotency-Key': slug + '-demo-' + entry.id,
         },
         body: JSON.stringify({
           from: env.UNLOCK_VC_NOTIFICATION_FROM,
           to: [env.UNLOCK_VC_NOTIFICATION_TO],
-          subject: 'Mozilla Foundation demo visit',
-          text: `A visitor entered the Mozilla Foundation demo with the email address ${entry.email}.\n\n${demo}\n\nThe visitor supplied this address.`,
+          subject: demo.label + ' demo visit',
+          text: `A visitor entered the ${demo.label} demo with the email address ${entry.email}.\n\n${demoUrl}\n\nThe visitor supplied this address.`,
         }),
       });
       return reply(result.ok && (await result.json()).id ? 204 : 503);
