@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 
 const demos = new Map([
-  ['connective-impact', { label: 'Connective Impact', path: 'connective-impact' }],
+  ['connective-impact', { label: 'Opportunity Collaboration OC2027', path: 'ocimpact' }],
   ['mozilla', { label: 'Mozilla Foundation', path: 'mozilla-foundation' }],
   ['goalkeepers', { label: 'Goalkeepers', path: 'goalkeepers' }],
 ]);
